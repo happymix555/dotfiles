@@ -1,0 +1,16 @@
+# ~/.config/mise/config.toml  (managed by the dotfiles repo: mise/config.toml,
+# linked by install.sh)
+#
+# Global tools managed by mise (https://mise.jdx.dev). Nothing is pinned:
+#   mise install    install anything missing
+#   mise upgrade    move everything to the newest matching version
+#   mise prune      delete versions nothing uses any more
+# A project can pick its own versions with a mise.toml or .node-version file.
+
+[tools]
+node = "lts"                                     # always the current Node LTS
+
+# Language servers for Doom Emacs (+lsp)
+"npm:typescript" = "latest"                      # JS / TS (TS 7+: `tsc --lsp`)
+"npm:vscode-langservers-extracted" = "latest"    # HTML / CSS / JSON
+"pipx:pyrefly" = "latest"                        # Python

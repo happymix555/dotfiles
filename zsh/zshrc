@@ -4,8 +4,15 @@
 # ── PATH ──────────────────────────────────────────────────────────────────────
 # ~/.local/bin   : starship, uv, pip --user tools
 # ~/.config/emacs/bin : the `doom` command
+# ~/.opencode/bin : opencode (its installer appends a PATH line; keep it here instead)
+# ~/.cargo/bin   : cargo, rustc, rust-analyzer (from rustup)
+# ~/go/bin       : tools installed with `go install`
+# mise shims     : (first, so mise's versions win) node, npm, language servers... from mise (mise/config.toml).
+#                  Shims (not `mise activate`) so Emacs and other non-shell
+#                  programs see the same tools; they still follow per-project
+#                  versions because a shim picks the version for its cwd.
 typeset -U path PATH            # keep PATH free of duplicates
-path=("$HOME/.local/bin" "$HOME/.config/emacs/bin" $path)
+path=("$HOME/.local/share/mise/shims" "$HOME/.local/bin" "$HOME/.config/emacs/bin" "$HOME/.opencode/bin" "$HOME/.cargo/bin" "$HOME/go/bin" $path)
 export PATH
 
 ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
@@ -138,27 +145,6 @@ if command -v starship >/dev/null; then
     eval "$(starship init zsh)"
 else
     print -u2 "[.zshrc] starship not found (run install.sh)"
-fi
-
-# ── Doom Emacs terminal integration (only inside Emacs' vterm) ───────────────
-# Tells Emacs the shell's current folder after every command, so SPC . / dired /
-# magit open where you actually are. Must come after the prompt is set.
-if [[ "$INSIDE_EMACS" == vterm* ]]; then
-    vterm_printf() { printf '\e]%s\e\\' "$1" }
-    vterm_prompt_end() { vterm_printf "51;A$USER@$HOST:$PWD" }
-    setopt PROMPT_SUBST
-    PROMPT="$PROMPT"'%{$(vterm_prompt_end)%}'
-
-    # `vterm_cmd find-file README.md` runs an Emacs command from the shell
-    vterm_cmd() {
-        local elisp="" arg
-        for arg in "$@"; do
-            arg="${arg//\\/\\\\}"
-            elisp+="\"${arg//\"/\\\"}\" "
-        done
-        vterm_printf "51;E$elisp"
-    }
-    alias clear='vterm_printf "51;Evterm-clear-scrollback"; tput clear'
 fi
 
 # ── Syntax highlighting (must be sourced last) ────────────────────────────────

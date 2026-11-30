@@ -23,8 +23,15 @@ APT_PACKAGES=(
     fzf zoxide eza bat fd-find ripgrep
     # helpers used below
     git curl unzip xz-utils fontconfig
-    # Emacs (pgtk = native Wayland build) + what Doom's vterm needs to compile
-    emacs-pgtk cmake libtool-bin libvterm-dev
+    # Emacs (pgtk = native Wayland build). Doom's ghostel terminal downloads
+    # its prebuilt native module on first use, so no build tools are needed.
+    emacs-pgtk
+    # programming languages + their language servers (used by Doom's +lsp)
+    build-essential clangd          # C / C++
+    python3 python3-venv pipx       # Python (mise installs pyrefly with pipx)
+    golang-go gopls                 # Go
+    rustup                          # Rust (toolchain installed below)
+    shellcheck                      # shell script checking
 )
 step "Installing apt packages (asks for your password)"
 sudo apt-get update
@@ -54,6 +61,21 @@ else
     fc-cache -f >/dev/null
 fi
 
+# Symbols-only Nerd Font: full-size icons for Emacs (nerd-icons' default font)
+if fc-list | grep -qi "Symbols Nerd Font"; then
+    step "Symbols Nerd Font already installed"
+else
+    step "Installing Symbols Nerd Font into ~/.local/share/fonts"
+    tmp="$(mktemp -d)"
+    curl -fsSL -o "$tmp/NerdFontsSymbolsOnly.tar.xz" \
+        https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz
+    mkdir -p "$HOME/.local/share/fonts/SymbolsNerdFont"
+    tar -xJf "$tmp/NerdFontsSymbolsOnly.tar.xz" -C "$HOME/.local/share/fonts/SymbolsNerdFont" \
+        SymbolsNerdFont-Regular.ttf SymbolsNerdFontMono-Regular.ttf LICENSE
+    rm -rf "$tmp"
+    fc-cache -f >/dev/null
+fi
+
 # ── 4. GNOME Terminal: use that font ──────────────────────────────────────────
 if profile="$(gsettings get org.gnome.Terminal.ProfilesList default 2>/dev/null)"; then
     step "Setting GNOME Terminal font to '$FONT_NAME 13'"
@@ -64,6 +86,11 @@ if profile="$(gsettings get org.gnome.Terminal.ProfilesList default 2>/dev/null)
 else
     step "GNOME Terminal not found, skipping font setting"
 fi
+
+# ── 4b. Rust toolchain (rustup is the standard way to manage Rust) ──────────
+step "Installing Rust toolchain + rust-analyzer"
+rustup default stable >/dev/null
+rustup component add rust-analyzer
 
 # ── 5. Link config files ──────────────────────────────────────────────────────
 link() {
@@ -87,6 +114,21 @@ link starship/starship.toml "$HOME/.config/starship.toml"
 # Your Doom config (init.el, config.el, packages.el). Linked before Doom is
 # installed below, so `doom install` uses it instead of generating a default.
 link doom                   "$HOME/.config/doom"
+link mise/config.toml       "$HOME/.config/mise/config.toml"
+
+# ── 5b. mise: Node.js + language servers (see mise/config.toml) ─────────────
+# mise installs and updates Node and the npm/pipx tools listed in its config,
+# so no versions are hardcoded here. Later updates: `mise upgrade`.
+if [[ -x "$HOME/.local/bin/mise" ]] || command -v mise >/dev/null; then
+    step "mise already installed"
+else
+    step "Installing mise into ~/.local/bin"
+    curl -fsSL https://mise.run | sh
+fi
+MISE="$(command -v mise || echo "$HOME/.local/bin/mise")"
+step "Installing tools from mise/config.toml (Node LTS, language servers)"
+"$MISE" install --yes
+"$MISE" prune --yes >/dev/null || true
 
 # ── 6. Make zsh the login shell ───────────────────────────────────────────────
 ZSH_PATH="$(command -v zsh)"
@@ -110,4 +152,4 @@ fi
 
 step "Done."
 note "Open a new terminal (or log out/in once) to start using zsh."
-note "Then, from zsh, run:  doom env   so Emacs sees the same PATH as your shell."
+note "Then, from zsh, run:  doom sync --env   so Emacs sees the same PATH as your shell."

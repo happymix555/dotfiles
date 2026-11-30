@@ -51,3 +51,17 @@
 ;; (unpin! pinned-package another-pinned-package)
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;; (unpin! t)
+
+;; Catppuccin theme (flavour is chosen in config.el)
+(package! catppuccin-theme)
+
+;; Claude Code IDE: runs the Claude Code CLI in a terminal (ghostel) and links
+;; it to Emacs over MCP — ediff for edits, selection/file context, LSP tools.
+(package! claude-code-ide
+  :recipe (:host github :repo "manzaltu/claude-code-ide.el"))
+
+;; agent-shell: chat with any ACP agent (OpenCode, Codex, Gemini, ...) in a
+;; normal Emacs buffer. OpenCode itself picks the LLM provider/model.
+(package! shell-maker)
+(package! acp)
+(package! agent-shell)
