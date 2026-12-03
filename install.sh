@@ -23,6 +23,7 @@ APT_PACKAGES=(
     fzf zoxide eza bat fd-find ripgrep
     # helpers used below
     git curl unzip xz-utils fontconfig
+    jq libnotify-bin                # Claude Code notification hook (jq, notify-send)
     # Emacs (pgtk = native Wayland build). Doom's ghostel terminal downloads
     # its prebuilt native module on first use, so no build tools are needed.
     emacs-pgtk
@@ -115,6 +116,32 @@ link starship/starship.toml "$HOME/.config/starship.toml"
 # installed below, so `doom install` uses it instead of generating a default.
 link doom                   "$HOME/.config/doom"
 link mise/config.toml       "$HOME/.config/mise/config.toml"
+link claude/hooks/notify.sh "$HOME/.claude/hooks/notify.sh"
+
+# ── 5a. Claude Code: register the notification hook ─────────────────────────
+# ~/.claude/settings.json isn't linked (Claude Code writes to it, and it holds
+# per-machine settings), so add the hook entries to it instead. Entries that
+# are already there are left alone; nothing else in the file changes.
+CLAUDE_SETTINGS="$HOME/.claude/settings.json"
+# shellcheck disable=SC2016  # literal $HOME: the hook command expands it itself
+HOOK_CMD='$HOME/.claude/hooks/notify.sh'
+step "Registering the Claude Code notification hook in $CLAUDE_SETTINGS"
+[[ -s "$CLAUDE_SETTINGS" ]] || echo '{}' > "$CLAUDE_SETTINGS"
+tmp="$(mktemp)"
+jq --arg cmd "$HOOK_CMD" '
+  reduce ("Stop", "Notification") as $event (.;
+    if any(.hooks[$event][]?.hooks[]?; .command == $cmd) then .
+    else .hooks[$event] += [{hooks: [{type: "command", command: $cmd}]}]
+    end)
+' "$CLAUDE_SETTINGS" > "$tmp"
+if cmp -s "$tmp" "$CLAUDE_SETTINGS"; then
+    rm "$tmp"
+    note "ok      Stop + Notification hooks already registered"
+else
+    cp "$CLAUDE_SETTINGS" "$CLAUDE_SETTINGS.backup-$(date +%Y%m%d-%H%M%S)"
+    mv "$tmp" "$CLAUDE_SETTINGS"
+    note "added   Stop + Notification hooks"
+fi
 
 # ── 5b. mise: Node.js + language servers (see mise/config.toml) ─────────────
 # mise installs and updates Node and the npm/pipx tools listed in its config,
