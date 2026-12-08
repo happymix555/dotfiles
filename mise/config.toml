@@ -8,6 +8,7 @@
 # A project can pick its own versions with a mise.toml or .node-version file.
 
 [tools]
+java = "temurin-17"
 node = "lts"                                     # always the current Node LTS
 
 # Language servers for Doom Emacs (+lsp)
