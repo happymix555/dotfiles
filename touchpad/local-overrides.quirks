@@ -1,0 +1,11 @@
+# FocalTech FTCS0038 touchpad (Lenovo 83MH). The firmware flags a finger as
+# MT_TOOL_PALM when it is pressed flat during a physical click, and libinput
+# then drops it, so click-and-drag stalls after a few seconds. Ignoring
+# ABS_MT_TOOL_TYPE stops libinput from trusting that palm flag.
+# Installed to /etc/libinput/ by touchpad/setup.sh.
+[FocalTech FTCS0038 Touchpad]
+MatchBus=i2c
+MatchVendor=0x2808
+MatchProduct=0x0106
+MatchUdevType=touchpad
+AttrEventCode=-ABS_MT_TOOL_TYPE;

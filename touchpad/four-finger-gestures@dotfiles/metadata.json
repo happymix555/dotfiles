@@ -1,0 +1,7 @@
+{
+  "uuid": "four-finger-gestures@dotfiles",
+  "name": "Four-finger gestures",
+  "description": "Moves GNOME's touchpad swipes (workspaces, overview, app grid) from 3 fingers to 4, leaving 3 fingers free for three-finger drag.",
+  "shell-version": ["46"],
+  "session-modes": ["user", "unlock-dialog"]
+}

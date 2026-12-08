@@ -180,3 +180,4 @@ fi
 step "Done."
 note "Open a new terminal (or log out/in once) to start using zsh."
 note "Then, from zsh, run:  doom sync --env   so Emacs sees the same PATH as your shell."
+note "Laptop touchpad (3-finger drag, 4-finger GNOME swipes): run  touchpad/setup.sh"
