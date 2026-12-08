@@ -7,12 +7,16 @@
 # ~/.opencode/bin : opencode (its installer appends a PATH line; keep it here instead)
 # ~/.cargo/bin   : cargo, rustc, rust-analyzer (from rustup)
 # ~/go/bin       : tools installed with `go install`
+# flutter/bin    : flutter, dart (~/development/flutter)
+# Android SDK    : sdkmanager, avdmanager (cmdline-tools), adb (platform-tools)
 # mise shims     : (first, so mise's versions win) node, npm, language servers... from mise (mise/config.toml).
 #                  Shims (not `mise activate`) so Emacs and other non-shell
 #                  programs see the same tools; they still follow per-project
 #                  versions because a shim picks the version for its cwd.
+export ANDROID_HOME="$HOME/Android/Sdk"
 typeset -U path PATH            # keep PATH free of duplicates
-path=("$HOME/.local/share/mise/shims" "$HOME/.local/bin" "$HOME/.config/emacs/bin" "$HOME/.opencode/bin" "$HOME/.cargo/bin" "$HOME/go/bin" $path)
+path=("$HOME/.local/share/mise/shims" "$HOME/.local/bin" "$HOME/.config/emacs/bin" "$HOME/.opencode/bin" "$HOME/.cargo/bin" "$HOME/go/bin" \
+      "$HOME/development/flutter/bin" "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/platform-tools" $path)
 export PATH
 
 ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
