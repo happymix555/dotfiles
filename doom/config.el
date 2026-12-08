@@ -324,3 +324,8 @@ TYPE the notification type and MESSAGE its text (Notification events)."
   (setq-local indent-tabs-mode t
               tab-width 4
               python-indent-offset 4))
+
+;; Open links and previews (e.g. markdown `SPC m p') in Brave. Snap Firefox
+;; can't read the preview file Emacs writes to /tmp, so it shows "file not found".
+(setq browse-url-browser-function #'browse-url-generic
+      browse-url-generic-program "brave-browser")
