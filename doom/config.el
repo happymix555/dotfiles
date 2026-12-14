@@ -356,11 +356,15 @@ TYPE the notification type and MESSAGE its text (Notification events)."
 
 ;; Projectile caches "not a project" for any folder it has looked at, so a folder
 ;; opened before `git init' stays "not a project" until Emacs restarts. Forget
-;; those cached answers whenever a project is added (`SPC p a').
+;; those cached "not a project" answers (stored as `none') whenever a project is
+;; added (`SPC p a'); cached roots that were found stay.
 (after! projectile
   (defadvice! my/projectile-forget-cached-roots-a (&rest _)
     :before #'projectile-add-known-project
-    (clrhash projectile-project-root-cache)))
+    (maphash (lambda (key value)
+               (when (eq value 'none)
+                 (remhash key projectile-project-root-cache)))
+             projectile-project-root-cache)))
 
 ;; ── Coding ───────────────────────────────────────────────────────────────────
 
