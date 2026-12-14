@@ -11,6 +11,9 @@
 java = "temurin-17"
 node = "lts"                                     # always the current Node LTS
 
+# Local LLMs for Emacs (gptel, OpenCode); started by hand, see install.sh
+ollama = "latest"
+
 # Language servers for Doom Emacs (+lsp)
 "npm:typescript" = "latest"                      # JS / TS (TS 7+: `tsc --lsp`)
 "npm:vscode-langservers-extracted" = "latest"    # HTML / CSS / JSON

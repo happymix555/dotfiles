@@ -100,7 +100,7 @@
        ;;ein               ; tame Jupyter notebooks with emacs
        (eval +overlay)     ; run code, run (also, repls)
        lookup              ; navigate your code and its documentation
-       ;;llm               ; when I said you needed friends, I didn't mean...
+       llm                 ; gptel: chat/rewrite with any LLM (SPC o l), local or cloud
        lsp               ; M-x vscode (completion, go-to-def, errors)
        magit             ; a git porcelain for Emacs
        ;;make              ; run make tasks from Emacs

@@ -117,6 +117,7 @@ link starship/starship.toml "$HOME/.config/starship.toml"
 link doom                   "$HOME/.config/doom"
 link mise/config.toml       "$HOME/.config/mise/config.toml"
 link claude/hooks/notify.sh "$HOME/.claude/hooks/notify.sh"
+link opencode/opencode.json "$HOME/.config/opencode/opencode.json"
 
 # ── 5a. Claude Code: register the notification hook ─────────────────────────
 # ~/.claude/settings.json isn't linked (Claude Code writes to it, and it holds
@@ -156,6 +157,15 @@ MISE="$(command -v mise || echo "$HOME/.local/bin/mise")"
 step "Installing tools from mise/config.toml (Node LTS, language servers)"
 "$MISE" install --yes
 "$MISE" prune --yes >/dev/null || true
+
+# ── 5c. Ollama: local LLMs for Emacs (gptel and OpenCode) ────────────────────
+# Only linked, never enabled: Ollama doesn't start at login. Start it when you
+# want it with `systemctl --user start ollama` (and `stop` when done).
+step "Setting up the Ollama user service (not started automatically)"
+link ollama/ollama.service "$HOME/.config/systemd/user/ollama.service"
+systemctl --user daemon-reload
+note "Start it:            systemctl --user start ollama"
+note "First time, then:    ollama pull lfm2.5:8b   (5.2 GB, default model)"
 
 # ── 6. Make zsh the login shell ───────────────────────────────────────────────
 ZSH_PATH="$(command -v zsh)"

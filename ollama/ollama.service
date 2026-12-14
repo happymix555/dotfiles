@@ -1,0 +1,15 @@
+# Started by hand: systemctl --user start ollama (no [Install] section, so it
+# cannot be enabled to start at login).
+[Unit]
+Description=Ollama (local LLM server on localhost:11434)
+
+[Service]
+ExecStart=%h/.local/share/mise/shims/ollama serve
+# Ollama's 4k default is too small for coding agents; larger uses more RAM.
+Environment=OLLAMA_CONTEXT_LENGTH=32768
+# Only one model in RAM at a time.
+Environment=OLLAMA_MAX_LOADED_MODELS=1
+# Use the Intel integrated GPU (off by default): reads prompts about 2x faster.
+Environment=OLLAMA_IGPU_ENABLE=1
+Restart=on-failure
+RestartSec=3

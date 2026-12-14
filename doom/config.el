@@ -351,6 +351,36 @@ TYPE the notification type and MESSAGE its text (Notification events)."
 (map! :leader
       :desc "AI agent (any)" "o i" #'agent-shell)
 
+;; gptel (Doom's :tools llm module): chat, explain and rewrite with any LLM.
+;; SPC o l l opens a chat, SPC o l r rewrites the selection, SPC o l m switches
+;; model. The default is local (Ollama), so nothing leaves this machine unless
+;; you pick a cloud model.
+;; Ollama is not started automatically: `systemctl --user start ollama' first.
+;;
+;; Cloud API keys are read from ~/.authinfo.gpg when first used, never from this
+;; repo. Add a line for each provider you want:
+;;   machine api.openai.com login apikey password sk-...
+;;   machine api.anthropic.com login apikey password sk-ant-...
+;;   machine generativelanguage.googleapis.com login apikey password ...
+;;   machine openrouter.ai login apikey password sk-or-...
+(after! gptel
+  ;; Keep in step with `ollama list'.
+  (setq gptel-model 'lfm2.5:8b
+        gptel-backend (gptel-make-ollama "Ollama"
+                        :host "localhost:11434"
+                        :stream t
+                        :models '(lfm2.5:8b qwen3.5:4b)))
+  ;; "ChatGPT" is built into gptel. These add the others.
+  (gptel-make-anthropic "Claude" :stream t :key #'gptel-api-key-from-auth-source)
+  (gptel-make-gemini "Gemini" :stream t :key #'gptel-api-key-from-auth-source)
+  ;; One key, many vendors. Add any model id from https://openrouter.ai/models
+  (gptel-make-openai "OpenRouter"
+    :host "openrouter.ai"
+    :endpoint "/api/v1/chat/completions"
+    :stream t
+    :key #'gptel-api-key-from-auth-source
+    :models '(openrouter/auto)))
+
 ;; tell projectile that dir in the repos dir is the path it needs to treate as a projects.
 (setq projectile-project-search-path '("~/repos/"))
 
