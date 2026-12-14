@@ -118,6 +118,13 @@ link doom                   "$HOME/.config/doom"
 link mise/config.toml       "$HOME/.config/mise/config.toml"
 link claude/hooks/notify.sh "$HOME/.claude/hooks/notify.sh"
 link opencode/opencode.json "$HOME/.config/opencode/opencode.json"
+# Agent skills. opencode reads ~/.claude/skills too, so one link serves both.
+for skill in "$DOTFILES"/claude/skills/*/; do
+    name="$(basename "$skill")"
+    link "claude/skills/$name" "$HOME/.claude/skills/$name"
+done
+"$DOTFILES/claude/skills/human-review/scripts/fetch-viewer.sh" ||
+    note "Could not download the human-review page; the skill retries when used"
 
 # ── 5a. Claude Code: register the notification hook ─────────────────────────
 # ~/.claude/settings.json isn't linked (Claude Code writes to it, and it holds
