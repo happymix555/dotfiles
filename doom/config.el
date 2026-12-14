@@ -304,6 +304,15 @@ Fall back to the session whose project directory contains DIR."
                      ((> (float-time) deadline)
                       (cancel-timer timer)))))))))
 
+;; GNOME holds back normal banners while a window is fullscreen and shows only
+;; critical ones, so "finished" would stay hidden until you left Emacs.
+(defun my/claude--emacs-fullscreen-p ()
+  "Non-nil when the focused Emacs frame is fullscreen."
+  (cl-some (lambda (f)
+             (and (eq (frame-focus-state f) t)
+                  (memq (frame-parameter f 'fullscreen) '(fullboth fullscreen))))
+           (frame-list)))
+
 (defun my/claude-notify (pid dir event type message)
   "Show a desktop notification for a Claude Code hook EVENT.
 PID is the hook script's process, DIR the session's working directory,
@@ -317,7 +326,8 @@ TYPE the notification type and MESSAGE its text (Notification events)."
                  (pcase event
                    ("Stop" (list (format "✅ %s: finished" project)
                                  "Claude is done and waiting for you."
-                                 'normal))
+                                 (if (my/claude--emacs-fullscreen-p)
+                                     'critical 'normal)))
                    ;; "idle" fires a minute after Stop; that one already told you.
                    ((and "Notification" (guard (not (equal type "idle_prompt"))))
                     (list (format "🔔 %s: needs your input" project)
