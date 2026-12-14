@@ -42,6 +42,26 @@
 ;; the theme loads. Other flavours: 'frappe, 'macchiato, 'mocha.
 (setq catppuccin-flavor 'latte
       doom-theme 'catppuccin)
+;; Easy-to-spot cursor: Latte's own is pale pink on near-white, and Doom turns
+;; blinking off. Use Latte's strong red, blink forever (the default stops after
+;; 10 blinks), and make the insert-state bar thicker.
+(custom-set-faces! '(cursor :background "#d20f39"))
+;; Evil applies its own saved copy of the cursor colour, which Doom takes at
+;; depth -100 (before the line above has any effect), so correct it just after.
+(add-hook! '(doom-load-theme-hook doom-after-modules-config-hook) :depth -99
+  (defun my/evil-cursor-color-h ()
+    (put 'cursor 'evil-normal-color "#d20f39")))
+(setq blink-cursor-blinks 0)
+(blink-cursor-mode 1)
+(after! evil
+  (setq evil-insert-state-cursor '(bar . 4)))
+
+;; SPC TAB TAB: make the current workspace stand out. By default it's light gray
+;; on almost the same light gray.
+(custom-set-faces!
+  '(+workspace-tab-selected-face
+    :background "#1e66f5" :foreground "#eff1f5" :weight bold))
+
 ;; Specify both a dark and light theme, like so and Doom will choose which one
 ;; to load based on your system light/dark setting:
 ;;
