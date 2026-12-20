@@ -177,6 +177,13 @@
 (defvar my/claude-notification-ids (make-hash-table :test 'eq)
   "Claude buffer -> id of its last notification, so a new one replaces it.")
 
+;; Once Emacs has focus, GNOME also dismisses every other Emacs notification
+;; still in the tray, and the clicked one is reported first. Without this
+;; check each of those would jump too, and the last one (usually the workspace
+;; you left) would win.
+(defvar my/claude--last-dismissed 0
+  "`float-time' of the last dismissal that triggered a jump.")
+
 (defun my/claude--session-buffer (pid dir)
   "Return the Claude Code buffer whose CLI is an ancestor of process PID.
 Fall back to the session whose project directory contains DIR."
@@ -271,7 +278,9 @@ TYPE the notification type and MESSAGE its text (Notification events)."
                    :app-name "Claude Code" :desktop-entry "emacs"
                    :replaces-id (and buffer (gethash buffer my/claude-notification-ids))
                    :on-close (lambda (_id reason)
-                               (when (and buffer (eq reason 'dismissed))
+                               (when (and buffer (eq reason 'dismissed)
+                                          (> (- (float-time) my/claude--last-dismissed) 1))
+                                 (setq my/claude--last-dismissed (float-time))
                                  (my/claude--jump-when-focused buffer))))))
           (when buffer
             (puthash buffer id my/claude-notification-ids)))))
