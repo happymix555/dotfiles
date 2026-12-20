@@ -160,79 +160,8 @@
 (map! :leader
       :desc "Fit Claude window" "o C" #'my/claude-code-fit-windows)
 
-;; Claude Code prompt: make Evil's i/a/I/A edit where the cursor is. Claude runs
-;; as a full-screen app, and there evil-ghostel doesn't tell the app that you
-;; moved: only Emacs' cursor moves, and typed text lands at Claude's own cursor
-;; (usually the end). So on entering insert state inside Claude's prompt box,
-;; walk Claude's cursor to ours with arrow keys. Outside the box, and in other
-;; full-screen apps (htop, vim), nothing is sent.
-(defun my/claude-prompt-bounds ()
-  "Return (BEG . END) of Claude's prompt box around the terminal cursor, or nil."
-  (when ghostel--cursor-char-pos
-    (save-excursion
-      (goto-char ghostel--cursor-char-pos)
-      (let ((end (save-excursion
-                   (and (re-search-forward "^───" nil t) (line-beginning-position))))
-            (beg (and (re-search-backward "^───" nil t)
-                      (line-beginning-position 2))))
-        (and beg end
-             (progn (goto-char beg) (looking-at-p "[❯!]"))
-             (cons beg end))))))
-
-(defun my/claude-cursor-to-point-h ()
-  "Move Claude Code's own cursor to point, if point is in its prompt box."
-  (when-let* (((derived-mode-p 'ghostel-mode))
-              ((evil-ghostel--terminal-live-p))
-              ((ghostel-alt-screen-p))
-              (box (my/claude-prompt-bounds))
-              ((<= (car box) (point)))
-              ((< (point) (cdr box)))
-              (row (ghostel--viewport-row-at (point))))
-    (let ((index (- (point) (line-beginning-position)))
-          (tries 0) (done nil))
-      ;; Claude may put the cursor elsewhere than expected (a shorter line, a
-      ;; big paste that counts as one character), so look again after each move.
-      (while (and (not done) (< tries 5))
-        (setq tries (1+ tries))
-        (let* ((before ghostel--cursor-pos)
-               (dy (- row (cdr before)))
-               (dx 0))
-          (when (zerop dy)
-            (save-excursion
-              (goto-char ghostel--cursor-char-pos)
-              (let* ((cur (point))
-                     (bol (line-beginning-position))
-                     (text-end (progn (end-of-line)
-                                      (skip-chars-backward "  \t" bol)
-                                      (max (point) cur)))
-                     (target (min (max (+ bol index) (+ bol 2)) text-end)))
-                (setq dx (- target cur))
-                ;; Right arrow would accept a greyed-out suggestion.
-                (when (and (> dx 0) (= cur (+ bol 2))
-                           (my/claude--suggestion-at-p cur))
-                  (setq dx 0)))))
-          (if (and (zerop dy) (zerop dx))
-              (setq done t)
-            (let ((key (cond ((< dy 0) "up") ((> dy 0) "down")
-                             ((< dx 0) "left") (t "right"))))
-              (dotimes (_ (abs (if (zerop dy) dx dy)))
-                (ghostel--send-encoded key "")))
-            ;; Wait (at most ~0.5s) for Claude to redraw its cursor.
-            (let ((deadline (+ (float-time) 0.5)))
-              (while (and (equal before ghostel--cursor-pos)
-                          (< (float-time) deadline))
-                (accept-process-output ghostel--process 0.02)
-                (evil-ghostel--sync-render))))))
-      (evil-ghostel--reset-cursor-point))))
-
-(defun my/claude--suggestion-at-p (pos)
-  "Non-nil when the text at POS is a greyed-out suggestion, not typed text."
-  (when-let* ((color (evil-ghostel--fg-color pos)))
-    (evil-ghostel--greyed-out-p color)))
-
-;; After evil-ghostel, since it uses that package's functions.
-(after! evil-ghostel
-  (add-hook 'evil-insert-state-entry-hook #'my/claude-cursor-to-point-h))
+;; Vim editing in Claude Code's prompt box (d, c, x, p, i, a, o, u and more).
+(load! "claude-vim")
 
 ;; Desktop notifications from Claude Code sessions (claude/hooks/notify.sh in
 ;; the dotfiles calls `my/claude-notify' through emacsclient). Clicking one
