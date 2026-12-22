@@ -118,6 +118,80 @@
 (after! ghostel
   (setq ghostel-module-auto-install 'download))
 
+;; SPC b b: next to each terminal, show what it's running (only while a program
+;; runs, e.g. "htop") and which directory it's in, so you can tell the
+;; *ghostel*<N> buffers apart. Claude Code terminals show their session's topic
+;; instead. Read fresh each time the list opens, from the terminal itself, so
+;; no shell setup is needed. Also, paths in the list start at the same column
+;; (marginalia lines up their ends instead).
+(defun my/ghostel-running-command (buffer)
+  "Command line of the program running in ghostel BUFFER, or nil at a prompt."
+  (with-current-buffer buffer
+    (when-let* (((ghostel-command-running-p))
+                (fg (ghostel-foreground-pid))
+                ((not (eql fg ghostel--pid)))    ; not the shell itself
+                (attrs (process-attributes fg)))
+      (or (alist-get 'args attrs) (alist-get 'comm attrs)))))
+
+(after! marginalia
+  (defun my/marginalia--path (path)
+    "PATH, shortened from the left when too long, without padding.
+Marginalia pads paths on the left so that they end at the same column;
+without the padding they start at the same column instead. Shortening
+from the left keeps the file name."
+    (let ((max (round (* 0.5 marginalia-field-width))))
+      (if (> (string-width path) max)
+          (marginalia--truncate path (- max))
+        path)))
+
+  (defun my/marginalia--ghostel-status (buffer)
+    "Status columns for ghostel BUFFER, as `marginalia--buffer-status' makes
+them (flags, size, then 20 columns for the mode), with what the terminal is
+running, or Claude's session topic, in the mode's place."
+    (let* ((claude (with-current-buffer buffer
+                     (and (bound-and-true-p claude-code-ide--session)
+                          ghostel-title)))
+           (running (and (not claude) (my/ghostel-running-command buffer)))
+           (label (or claude running
+                      (format-mode-line (buffer-local-value 'mode-name buffer)
+                                        nil nil buffer)))
+           (face (cond (claude 'marginalia-documentation)
+                       (running 'marginalia-modified)
+                       (t 'marginalia-mode))))
+      (format-mode-line
+       `((:propertize "%1*%1+%1@" face marginalia-modified)
+         marginalia-separator
+         (7 (:propertize "%I" face marginalia-size))
+         marginalia-separator
+         (20 (-20 (:propertize ,(string-replace "%" "%%" label) face ,face))))
+       nil nil buffer)))
+
+  (defun my/marginalia-annotate-buffer (cand)
+    "Like `marginalia-annotate-buffer', but tell ghostel terminals apart and
+start every path at the same column."
+    (when-let* ((buffer (or (and (stringp cand)
+                                 (get-text-property 0 'uniquify-orig-buffer cand))
+                            (get-buffer cand))))
+      (if (not (buffer-live-p buffer))
+          (marginalia--fields ("(dead buffer)" :face 'error))
+        (let ((ghostel (eq (buffer-local-value 'major-mode buffer) 'ghostel-mode)))
+          (marginalia--fields
+           ((if ghostel
+                (my/marginalia--ghostel-status buffer)
+              (marginalia--buffer-status buffer)))
+           ((my/marginalia--path
+             (if ghostel
+                 (abbreviate-file-name
+                  (directory-file-name
+                   (buffer-local-value 'default-directory buffer)))
+               (marginalia--buffer-file buffer)))
+            :face 'marginalia-file-name))))))
+
+  (dolist (category '(buffer project-buffer))
+    (add-to-list 'marginalia-annotators
+                 `(,category my/marginalia-annotate-buffer
+                             marginalia-annotate-buffer builtin none))))
+
 ;; Reload a file's buffer automatically when it changes on disk (e.g. edited by
 ;; Claude, git checkout, a formatter). Buffers with unsaved edits are left alone.
 (setq auto-revert-verbose nil                       ; no "Reverting buffer" spam
