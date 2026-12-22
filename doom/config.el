@@ -62,6 +62,9 @@
   '(+workspace-tab-selected-face
     :background "#1e66f5" :foreground "#eff1f5" :weight bold))
 
+;; A Lavender border around the window you're in.
+(load! "window-border")
+
 ;; Specify both a dark and light theme, like so and Doom will choose which one
 ;; to load based on your system light/dark setting:
 ;;
